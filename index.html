@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Escala → Plano (medida real a dibujo en cm)</title>
+  <style>
+    :root { --bg:#000; --fg:#fff; --field:#fff; --muted:#9aa0a6; --card:#0b0b0b; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji"; display:flex; align-items:center; justify-content:center; }
+    .wrap { width:min(760px,94vw); display:flex; justify-content:center; }
+    h1 { font-size:1.25rem; font-weight:600; margin:0 0 1rem; text-align:center; }
+    .card { padding:1.25rem; border-radius:1rem; background:var(--card); border:1px solid #181818; box-shadow:0 4px 20px rgba(0,0,0,.35); text-align:center; }
+    .group { display:grid; gap:.5rem; margin-bottom:1rem; width:50%; margin-left:auto; margin-right:auto; }
+    label { color:var(--fg); font-weight:600; }
+    select, input[type="text"] { width:100%; padding:.8rem .9rem; border-radius:.75rem; border:1px solid #2b2b2b; background:var(--field); color:#111; outline:none; }
+    input[readonly] { background:var(--field); color:#111; }
+    .hint { color:var(--muted); font-size:.875rem; margin:0; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="card">
+      <h1>Conversor: medida real → plano (cm)</h1>
+
+      <div class="group">
+        <label for="escala">Seleccionar escala</label>
+        <select id="escala" aria-label="Seleccionar escala">
+          <option value="1:500">1:500</option>
+          <option value="1:200">1:200</option>
+          <option value="1:100" selected>1:100</option>
+          <option value="1:50">1:50</option>
+          <option value="1:25">1:25</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="metros">Ingresá la medida real en metros</label>
+        <input id="metros" type="text" inputmode="decimal" placeholder="ej.: 2,5" aria-describedby="metros-hint" />
+        <p id="metros-hint" class="hint">Escribí la medida real en metros. Se aceptan coma o punto.</p>
+      </div>
+
+      <div class="group">
+        <label for="resultado">Medida para dibujar en el plano (cm)</label>
+        <input id="resultado" type="text" readonly placeholder="0" />
+        <p class="hint" id="desc"></p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const escala = document.getElementById('escala');
+    const metros = document.getElementById('metros');
+    const resultado = document.getElementById('resultado');
+    const desc = document.getElementById('desc');
+
+    function parseNumber(str) {
+      if (!str) return NaN;
+      const s = String(str).trim().replace(/\s+/g, '').replace(',', '.');
+      return Number.parseFloat(s);
+    }
+
+    function denomFrom(scaleStr) {
+      const parts = String(scaleStr).split(':');
+      const d = Number.parseFloat(parts[1]);
+      return Number.isFinite(d) && d > 0 ? d : 1;
+    }
+
+    function format(num) {
+      if (!Number.isFinite(num)) return '';
+      try { return num.toLocaleString('es-AR', { maximumFractionDigits: 2 }); }
+      catch { return String(Math.round(num * 100) / 100); }
+    }
+
+    function compute() {
+      const denom = denomFrom(escala.value);
+      const mReal = parseNumber(metros.value);
+      if (!Number.isFinite(mReal)) {
+        resultado.value = '';
+        desc.textContent = '';
+        return;
+      }
+      const cmPlano = (mReal / denom) * 100; // resultado en centímetros
+      resultado.value = `${format(cmPlano)} cm`;
+      desc.textContent = `Escala ${escala.value}: ${format(mReal)} m reales → ${format(cmPlano)} cm en el plano.`;
+    }
+
+    escala.addEventListener('change', compute);
+    metros.addEventListener('input', compute);
+
+    compute();
+  </script>
+</body>
+</html>
